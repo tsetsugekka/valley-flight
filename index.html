@@ -14,7 +14,7 @@
   <link rel="icon" href="./camera.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="en" href="./">
   <link rel="alternate" hreflang="ja" href="./?lang=ja">
-  <link rel="stylesheet" href="./assets/brook.css?v=2">
+  <link rel="stylesheet" href="./assets/brook.css?v=3">
   <script>
     if (new URLSearchParams(location.search).get('lang') === 'ja') {
       document.documentElement.lang = 'ja';
@@ -181,7 +181,25 @@
       <p id="tip" role="status"></p>
       <div id="flash"></div>
     </div>
-    <p id="status" role="status">Loading the valley…</p>
+    <div id="status">
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcset="./assets/launch-portrait.webp">
+        <img src="./assets/launch.webp" fetchpriority="high" alt="">
+      </picture>
+      <div id="loadTitle">
+        <svg viewBox="0 0 104 48" aria-hidden="true">
+          <path d="M2 14V4h11m78 0h11v10M2 34v10h11m78 0h11V34"/>
+          <path d="M10 32h9L39 9l13 15 10-11 19 19h13M31 19l7-2 4 6 4-5M52 24l6 7M27 36h49M41 41h22"/>
+          <circle cx="77" cy="11" r="4.5" fill="var(--mark)" stroke="none"/>
+        </svg>
+        <span>Valley Flight</span>
+      </div>
+      <div id="loadInfo">
+        <span id="loadLabel" role="status">Preparing for flight</span>
+        <span id="loadValue" aria-hidden="true"></span>
+        <div id="loadBar" role="progressbar" aria-labelledby="loadLabel"><i></i></div>
+      </div>
+    </div>
     <dialog id="menu" aria-labelledby="title">
       <h1 id="title" data-en="Valley Flight">渓谷フライト</h1>
       <p data-en="Take five photos. The same spot counts. Keep shooting after five.">好きな写真を5枚撮ろう。同じ場所でもOK。達成後も撮影できます。</p>
@@ -236,13 +254,17 @@
     </dialog>
   </main>
   <script>
-    if (document.documentElement.lang === 'ja') document.getElementById('status').textContent = '渓谷を準備中…';
+    if (document.documentElement.lang === 'ja') {
+      document.querySelector('#loadTitle span').textContent = '渓谷フライト';
+      document.getElementById('loadLabel').textContent = 'フライトを準備中';
+    }
   </script>
   <script type="module">
-    import('./assets/brook.js?v=3').catch(() => {
+    import('./assets/brook.js?v=4').catch(() => {
       const status = document.getElementById('status');
-      if (!status.textContent.includes('WebGL')) {
-        status.textContent = document.documentElement.lang === 'en'
+      if (!status.classList.contains('failed')) {
+        status.classList.add('failed');
+        document.getElementById('loadLabel').textContent = document.documentElement.lang === 'en'
           ? 'Could not load Valley Flight. Reload the page to try again.'
           : '読み込めませんでした。ページを再読み込みしてください。';
       }

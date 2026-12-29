@@ -153,6 +153,107 @@ main {
 .loading #hud {
   visibility: hidden;
 }
+#status {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: #041c24;
+  text-shadow: 0 2px 6px #00172088, 0 1px 24px #00172073;
+}
+#status img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 66%;
+  opacity: .73;
+  filter: saturate(1.14);
+}
+#loadTitle,
+#loadInfo {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+#loadTitle {
+  top: max(var(--top), 10%);
+  display: grid;
+  justify-items: center;
+  gap: .26em;
+  font: 500 clamp(32px, min(10.8vw, 9vh), 98px)/1.1 var(--serif);
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+html:lang(en) #loadTitle {
+  font-size: clamp(36px, min(13vw, 11vh), 110px);
+  letter-spacing: -.035em;
+}
+#loadTitle svg {
+  width: clamp(62px, 1.22em, 116px);
+  height: auto;
+  filter: drop-shadow(0 1px 4px #002e38aa);
+}
+#loadInfo {
+  bottom: max(var(--base), 9%);
+  width: min(76%, 430px);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  row-gap: 12px;
+  font-size: clamp(13px, 1.5vw, 15px);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-shadow: 0 1px 4px #021c24, 0 1px 14px #021c24ad;
+}
+#loadValue {
+  font-variant-numeric: tabular-nums;
+}
+#loadBar {
+  grid-column: 1 / -1;
+  height: 3px;
+  background: #e7fffd59;
+  box-shadow: 0 1px 7px #00161966;
+}
+#loadBar i {
+  display: block;
+  width: var(--loaded, 20%);
+  height: 100%;
+  background: var(--mark);
+  box-shadow: 0 0 10px #80fff0a6;
+}
+#loadBar[aria-valuenow] i::after {
+  content: '';
+  display: block;
+  margin-left: 100%;
+  width: 7px;
+  height: 7px;
+  translate: -50% -2px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 9px var(--mark);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #loadBar[aria-valuenow] i::after {
+    animation: beacon .85s ease-in-out infinite alternate;
+  }
+  @keyframes beacon {
+    to { opacity: .58 }
+  }
+  #loadBar:not([aria-valuenow]) i {
+    animation: scanning 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes scanning {
+    to { transform: translateX(400%) }
+  }
+}
+#status.failed #loadInfo {
+  display: block;
+  text-align: center;
+}
+#status.failed :is(#loadBar, #loadValue) {
+  display: none;
+}
 #hud {
   position: absolute;
   inset: 0;
@@ -875,8 +976,7 @@ nav {
     }
   }
 }
-#tip,
-#status {
+#tip {
   position: absolute;
   margin: 0;
   font-size: 13px;
@@ -1012,24 +1112,17 @@ kbd {
 #bindings dd {
   margin: 0;
 }
-#tip,
-#status {
-  top: 50%;
+#tip {
   left: 50%;
   translate: -50% -50%;
   text-align: center;
   width: max-content;
   max-width: 85%;
-}
-#tip {
   top: calc(var(--top) + 22px);
   font-size: 14px;
 }
 #tip:empty {
   opacity: 0;
-}
-#status {
-  letter-spacing: 0.13em;
 }
 #pad {
   display: none;
@@ -1378,7 +1471,7 @@ figcaption {
 html:lang(en) {
   --serif: Georgia, 'Times New Roman', serif;
 }
-:lang(en):is(#subject, #tip, #status, #viewName, #caption, .complete, h1),
+:lang(en):is(#subject, #tip, #viewName, #caption, .complete, h1),
 html:lang(en)
   :is(#modes button, #milestone strong, #milestone span, #menu p, #menu dt, .actions button, #save) {
   letter-spacing: 0.015em;

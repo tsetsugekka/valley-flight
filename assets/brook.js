@@ -20,6 +20,8 @@ const { clamp, lerp, smoothstep } = T.MathUtils;
 const V = T.Vector3,
   canvas = $('brook'),
   status = $('status'),
+  loadBar = $('loadBar'),
+  loadLabel = $('loadLabel'),
   menu = $('menu'),
   gallery = $('gallery');
 let language = document.documentElement.lang;
@@ -47,15 +49,31 @@ function translate() {
   button.setAttribute('aria-label', text('Switch to English', '日本語に切り替え'));
 }
 translate();
+function loadProgress(percent, label) {
+  if (label) loadLabel.textContent = label;
+  loadBar.setAttribute('aria-valuenow', percent);
+  loadBar.style.setProperty('--loaded', percent + '%');
+  $('loadValue').textContent = percent + '%';
+}
+async function loadStage(percent, label) {
+  loadProgress(percent, label);
+  // Paint each milestone before the next synchronous stretch of scene construction.
+  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
+function loadFailed(message) {
+  status.classList.add('failed');
+  loadLabel.textContent = message;
+}
 const context = canvas.getContext('webgl2', { antialias: true, alpha: false });
 if (!context) {
-  status.textContent = text(
+  loadFailed(text(
     'WebGL 2 に対応したブラウザーで開いてください。',
     'Open this game in a browser with WebGL 2 enabled.',
-  );
+  ));
   throw Error('WebGL 2 required');
 }
 const renderer = new T.WebGLRenderer({ canvas, context, antialias: true });
+await loadStage(10, text('地形を生成中', 'Building the valley'));
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(52, 1, 0.045, 235);
 camera.layers.enable(1);
@@ -84,7 +102,14 @@ fill.position.set(-3, 4, 5);
 scene.add(fill);
 const audio = soundscape();
 const groundShadow = new V();
+const scenery = new Promise((resolve) => {
+  const manager = T.DefaultLoadingManager;
+  manager.onProgress = (_, loaded, total) => loadProgress(40 + Math.floor(45 * loaded / total));
+  manager.onLoad = () => resolve(true);
+  manager.onError = () => resolve(false);
+});
 const { horizon, bed, breeze } = valley(scene, groundShadow, renderer.capabilities.maxTextureSize);
+await loadStage(40, text('風景を読み込み中', 'Loading scenery'));
 const water = stream(scene, renderer, bed, obstacles, sun);
 const air = atmosphere(water.overlay, water, riffles);
 const craft = drone(scene),
@@ -1052,7 +1077,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = clamp((now - last) / 1000, 0, 0.085);
   last = now;
-  if (paused() || !dt || sceneryFailed) return;
+  if (paused() || !dt) return;
   time += dt;
   const steps = Math.ceil(dt * 90);
   for (let i = 0; i < steps; i++) fly(dt / steps);
@@ -1191,12 +1216,18 @@ function draw(dt) {
   previewTarget();
   markTarget();
   updateHud();
-  if (!ready && texturesLoaded) {
+  if (!ready) {
     craft.reflect(renderer);
     displayFlight();
     ready = true;
-    status.hidden = true;
+    loadProgress(100, text('準備完了', 'Ready to fly'));
     document.querySelector('main').classList.remove('loading');
+    const dismiss = () => {
+      status.hidden = true;
+      status.querySelector('picture').remove();
+    };
+    if (reduced) dismiss();
+    else status.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: 'ease-in' }).onfinish = dismiss;
     showSwipeHint();
   }
   if (!swipeHint.hidden) {
@@ -1215,19 +1246,15 @@ function resize() {
   // Keep the rotor-tip span under 35% of even the narrowest portrait view.
   minRange = rotorRadius / (0.34 * camera.aspect * Math.tan((camera.fov * Math.PI) / 360));
 }
-let texturesLoaded = false,
-  sceneryFailed = false;
-T.DefaultLoadingManager.onError = () => {
-  sceneryFailed = true;
-  status.textContent = text(
-    '風景の読み込みに失敗しました。ページを再読み込みしてください。',
-    'Could not load the scenery. Reload the page to try again.',
-  );
-};
-T.DefaultLoadingManager.onLoad = () => {
-  texturesLoaded = !sceneryFailed;
-};
 addEventListener('resize', resize);
 resize();
 reset();
-requestAnimationFrame(frame);
+if (await scenery) {
+  await loadStage(90, text('カメラを準備中', 'Preparing the camera'));
+  requestAnimationFrame(frame);
+} else {
+  loadFailed(text(
+    '風景の読み込みに失敗しました。ページを再読み込みしてください。',
+    'Could not load the scenery. Reload the page to try again.',
+  ));
+}
