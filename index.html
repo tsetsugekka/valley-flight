@@ -14,7 +14,7 @@
   <link rel="icon" href="./camera.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="en" href="./">
   <link rel="alternate" hreflang="ja" href="./?lang=ja">
-  <link rel="stylesheet" href="./assets/brook.css">
+  <link rel="stylesheet" href="./assets/brook.css?v=2">
   <script>
     if (new URLSearchParams(location.search).get('lang') === 'ja') {
       document.documentElement.lang = 'ja';
@@ -105,6 +105,14 @@
       </div>
       <div id="pad" aria-label="ドラッグで移動" data-label-en="Drag to move" hidden><i></i></div>
       <div id="joystick" hidden><i></i></div>
+      <div id="swipeHint" hidden>
+        <i aria-hidden="true"></i>
+        <svg viewBox="0 0 44 50" aria-hidden="true">
+          <circle cx="15" cy="9" r="8"/>
+          <path d="M12 29V9a3 3 0 0 1 6 0v13-3a3 3 0 0 1 6 0v4-2a3 3 0 0 1 6 0v4-1a3 3 0 0 1 6 0v9c0 8-4.4 13-12 13-5 0-8.2-2-11.4-6.1L4 29c-2.3-3 1.5-6.3 4.4-3.6Z"/>
+        </svg>
+        <span data-en="Swipe up to fly">上にスワイプで前進</span>
+      </div>
       <div id="lift" role="group" aria-label="高度調整" data-label-en="Altitude controls">
         <output id="altitude" for="height" aria-live="off"><span id="meters">0.9</span><small>m</small></output>
         <button id="rise" aria-label="上昇" data-label-en="Ascend" aria-keyshortcuts="ArrowUp Q" title="↑ / Q"><small>Q</small>
@@ -152,7 +160,7 @@
             <p class="aiming" data-en="Drag to aim · Scroll to zoom · P for PL · Esc to exit">ドラッグで回転・ホイールでズーム・P 偏光・Esc 戻る</p>
           </div>
           <dl class="touch">
-            <dt data-en="Move">移動</dt><dd class="piloting" data-en="Drag on left or tap a spot">左でドラッグか地点タップ</dd><dd class="aiming" data-en="Left stick">左下のスティック</dd>
+            <dt data-en="Move">移動</dt><dd class="piloting" data-en="Drag drone or tap a spot">機体ドラッグ／地点タップ</dd><dd class="aiming" data-en="Left stick">左下のスティック</dd>
             <dt class="piloting" data-en="Turn">旋回</dt><dd class="piloting" data-en="Swipe ↔ on right">右側で横スワイプ</dd>
             <dt class="aiming" data-en="Aim">カメラ回転</dt><dd class="aiming" data-en="Drag the scene">画面をドラッグ</dd>
             <dt data-en="Altitude">高度</dt><dd data-en="Right slider or ↑ ↓">右の目盛りか ↑ ↓</dd>
@@ -178,7 +186,7 @@
       <h1 id="title" data-en="Valley Flight">渓谷フライト</h1>
       <p data-en="Take five photos. The same spot counts. Keep shooting after five.">好きな写真を5枚撮ろう。同じ場所でもOK。達成後も撮影できます。</p>
       <dl>
-        <div><dt data-en="Move">移動</dt><dd><span class="keys"><kbd>WASD</kbd> <span data-en="or left drag. Click to fly to a spot.">か左ドラッグ。クリックで地点へ移動。</span> <kbd>Shift</kbd> <span data-en="to boost">で加速</span></span><span class="touch" data-en="Drag on the left or tap a spot.">左側をドラッグ、地点をタップして移動</span></dd></div>
+        <div><dt data-en="Move">移動</dt><dd><span class="keys"><kbd>WASD</kbd> <span data-en="or left drag. Click to fly to a spot.">か左ドラッグ。クリックで地点へ移動。</span> <kbd>Shift</kbd> <span data-en="to boost">で加速</span></span><span class="touch" data-en="Drag the drone or the left side of the screen, or tap a spot.">機体か画面左側をドラッグ、または行き先をタップ</span></dd></div>
         <div><dt data-en="Turn">旋回</dt><dd><span class="keys" data-en="← → or right drag. R faces upstream.">左右キーか右ドラッグ。R で上流を向く</span><span class="touch" data-en="Swipe on the right.">画面の右側を横スワイプ</span></dd></div>
         <div><dt data-en="Map">地図</dt><dd data-en="Downstream is at the top. The white arrow marks your position. Tap Full or Local, × to hide, and the map icon to reopen. M cycles through all three.">上が下流、白い矢印が現在地。「全体」「周辺」で切替。× で閉じ、地図アイコンで再表示。M キーでも全体・周辺・非表示を切り替えられます。</dd></div>
         <div><dt data-en="Downstream">下流へ</dt><dd data-en="Fly straight ahead from launch, under both bridges and on to the marsh and lake.">出発地点からまっすぐ進むと、二つの橋の先に湿原と湖が広がります。</dd></div>
@@ -231,7 +239,7 @@
     if (document.documentElement.lang === 'ja') document.getElementById('status').textContent = '渓谷を準備中…';
   </script>
   <script type="module">
-    import('./assets/brook.js?v=2').catch(() => {
+    import('./assets/brook.js?v=3').catch(() => {
       const status = document.getElementById('status');
       if (!status.textContent.includes('WebGL')) {
         status.textContent = document.documentElement.lang === 'en'

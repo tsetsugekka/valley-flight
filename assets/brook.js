@@ -90,6 +90,7 @@ const air = atmosphere(water.overlay, water, riffles);
 const craft = drone(scene),
   p = craft.root.position;
 const aircraftSize = craft.root.scale.x;
+const rotorRadius = 0.85 * aircraftSize;
 const fish = shoals(scene, water, obstacles, breeze, bed);
 const waterbirds = mallards(scene, water, renderer);
 const finder = viewfinder(canvas, water.polarizer),
@@ -112,6 +113,7 @@ const held = new Set(),
 const shutter = $('shutter'),
   switcher = $('view'),
   stick = $('joystick'),
+  swipeHint = $('swipeHint'),
   help = $('help'),
   bindings = $('bindings');
 const liftKeys = [$('rise'), $('sink')];
@@ -319,11 +321,31 @@ async function waypoint(control) {
   markTarget();
 }
 const projected = new V(), pilot = new V();
+function projectDrone() {
+  pilot.copy(p).project(camera);
+  pilot.x = (1 + pilot.x) * innerWidth / 2;
+  pilot.y = (1 - pilot.y) * innerHeight / 2;
+}
+function onDrone(x, y) {
+  projectDrone();
+  // Match the visible rotor span as the chase camera moves. Leave room for a thumb.
+  const pixelsPerMeter = camera.projectionMatrix.elements[5] * innerHeight / (2 * camera.position.distanceTo(p));
+  const radius = rotorRadius * boom * pixelsPerMeter;
+  return abs(x - pilot.x) <= radius + 32 && abs(y - pilot.y) <= max(64, radius + 20);
+}
+function showSwipeHint() {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  swipeHint.hidden = false;
+  const dismiss = () => { swipeHint.hidden = true; };
+  addEventListener('pointerdown', dismiss, { once: true, capture: true });
+  addEventListener('keydown', dismiss, { once: true, capture: true });
+  setTimeout(dismiss, 5400);
+}
 function markTarget() {
   if (!destination) return;
   const { hit, path } = destination;
   projected.copy(hit).project(camera);
-  pilot.copy(p).project(camera);
+  projectDrone();
   const x = innerWidth * (1 + projected.x) / 2;
   const y = innerHeight * (1 - projected.y) / 2;
   const inset = abs(x - innerWidth / 2) < 118 ? min(100, 0.21 * innerHeight) : 26;
@@ -337,8 +359,8 @@ function markTarget() {
     distance += hypot(pt.x - last.x, pt.z - last.z);
     last = pt;
   }
-  const nearDrone = abs(x - (1 + pilot.x) * innerWidth / 2) < 0.14 * innerHeight + 24;
-  const dy = y - (1 - pilot.y) * innerHeight / 2;
+  const nearDrone = abs(x - pilot.x) < 0.14 * innerHeight + 24;
+  const dy = y - pilot.y;
   const overlap = nearDrone && dy > -6 && dy < 78;
   const flip = (overlap || y < 60) && y + 50 < bottom;
   pin.classList.toggle('flip', flip);
@@ -359,8 +381,8 @@ canvas.addEventListener('pointerdown', (event) => {
   if (!right && event.button !== 0) return;
   const x = event.clientX,
     y = event.clientY;
-  // Only touch splits the screen. A primary mouse drag flies from either side.
-  const pan = event.pointerType === 'touch' ? x <= innerWidth / 2 : !right;
+  // Both rotors start a flight drag. A second finger can still steer on the right.
+  const pan = event.pointerType === 'touch' ? x <= innerWidth / 2 || (!joystick && onDrone(x, y)) : !right;
   if (pan ? joystick : steering) return;
   cancelNavigation();
   hideAim();
@@ -405,8 +427,9 @@ canvas.addEventListener('pointermove', (event) => {
     d = hypot(x, z);
   if (!j.drag && d < 7) return;
   j.drag = true;
-  j.dx = x / max(87, d);
-  j.dz = z / max(87, d);
+  const span = max(event.pointerType === 'touch' ? 64 : 87, d);
+  j.dx = x / span;
+  j.dz = z / span;
   stick.hidden = false;
   stick.firstElementChild.style.transform = 'translate(' + j.dx * 47 + 'px,' + j.dz * 47 + 'px)';
 });
@@ -1174,6 +1197,11 @@ function draw(dt) {
     ready = true;
     status.hidden = true;
     document.querySelector('main').classList.remove('loading');
+    showSwipeHint();
+  }
+  if (!swipeHint.hidden) {
+    projectDrone();
+    place(swipeHint, pilot.x, pilot.y);
   }
 }
 function resize() {
@@ -1185,7 +1213,7 @@ function resize() {
   camera.fov = min(camera.aspect < 0.8 ? 62 : 52, (2 * Math.atan(1.15 / camera.aspect) * 180) / Math.PI);
   camera.updateProjectionMatrix();
   // Keep the rotor-tip span under 35% of even the narrowest portrait view.
-  minRange = (0.85 * craft.root.scale.x) / (0.34 * camera.aspect * Math.tan((camera.fov * Math.PI) / 360));
+  minRange = rotorRadius / (0.34 * camera.aspect * Math.tan((camera.fov * Math.PI) / 360));
 }
 let texturesLoaded = false,
   sceneryFailed = false;
