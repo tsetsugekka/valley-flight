@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Valley Flight</title>
+  <meta name="description" content="Fly a drone through a summer valley and take five photos of your choice. Follow the river past a suspension bridge and wildflowers to a mountain lake." data-other="夏の渓谷をドローンで飛び、好きな写真を5枚撮る3Dゲーム。吊り橋の先には花の湿原と静かな湖が広がります。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Valley Flight">
+  <meta property="og:description" content="Fly a drone through a summer valley and take five photos of your choice. Follow the river past a suspension bridge and wildflowers to a mountain lake.">
+  <meta property="og:url" content="https://tsetsugekka.github.io/valley-flight/">
+  <meta property="og:image" content="https://tsetsugekka.github.io/valley-flight/cover.webp">
+  <meta property="og:image:alt" content="An illustrated drone flying above a mountain stream">
+  <link rel="icon" href="./camera.svg" type="image/svg+xml">
+  <link rel="alternate" hreflang="en" href="./">
+  <link rel="alternate" hreflang="ja" href="./?lang=ja">
+  <link rel="stylesheet" href="./assets/brook.css">
+  <script>
+    if (new URLSearchParams(location.search).get('lang') === 'ja') {
+      document.documentElement.lang = 'ja';
+      document.title = '渓谷フライト';
+      const description = document.querySelector('meta[name="description"]');
+      [description.content, description.dataset.other] = [description.dataset.other, description.content];
+    }
+  </script>
+</head>
+<body>
+  <main aria-label="渓谷フライト" data-label-en="Valley Flight" class="loading">
+    <canvas id="brook" tabindex="0" aria-label="WASDか左ドラッグで移動、地面や水面をクリックしてその地点へ。左右キーか右ドラッグで旋回、↑またはQで上昇、↓またはEで下降。Shiftで加速、Rで上流を向く、Vで視点切替、Cで自由撮影、スペースキーで撮影。"></canvas>
+    <div id="frame" hidden></div>
+    <div id="hud">
+      <div id="aim" aria-hidden="true" hidden></div>
+      <div id="waypoint" aria-hidden="true" hidden>
+        <div id="remaining"></div>
+        <svg viewBox="-22 -22 44 44">
+          <circle r="18"/>
+          <path d="M0-21v7M21 0h-7M0 21v-7M-21 0h7"/>
+        </svg>
+      </div>
+      <button id="album" aria-label="アルバムを開く" data-label-en="Open album" title="アルバム" data-title-en="Album">
+        <span id="thumbnail">
+          <svg viewBox="0 0 32 32"><path d="M5 10V6h5m12 0h5v4M5 22v4h5m12 0h5v-4M3 22l9-10 6 7 3-3 7 7"/><circle cx="21" cy="11" r="1.5" stroke="none" fill="currentColor"/></svg>
+          <img id="latest" alt="" hidden>
+        </span>
+        <span class="target">
+          <span id="subject" data-en="Take 5 photos">写真を5枚撮ろう</span>
+          <span class="progress">
+            <span id="counter">0 / 5</span><span id="ticks" aria-hidden="true"></span>
+            <span class="complete" id="finished" hidden data-en="Done">達成</span>
+          </span>
+        </span>
+      </button>
+      <div id="maps" class="piloting" role="group" aria-label="地図" data-label-en="Map">
+        <div id="mapPanel">
+          <div id="mapViews">
+            <button id="mapFull" aria-pressed="true" aria-controls="overview" data-en="Full" title="渓谷全体と現在地" data-title-en="Full valley and current position">全体</button>
+            <button id="mapLocal" aria-pressed="false" aria-controls="minimap" data-en="Local" title="周辺の地形と進行方向" data-title-en="Nearby terrain and heading">周辺</button>
+          </div>
+          <button id="mapSurface" aria-label="全体と周辺を切り替え" data-label-en="Switch between full and local maps" aria-describedby="mapCaption" title="上が上流。白い矢印が現在地と向きです" data-title-en="Upstream is at the top. The white arrow shows your position and heading.">
+            <canvas id="overview" aria-hidden="true"></canvas>
+            <canvas id="minimap" width="320" height="320" aria-hidden="true" hidden></canvas>
+            <span id="mapCaption"></span>
+          </button>
+        </div>
+        <button id="mapToggle" aria-controls="mapPanel" aria-expanded="true" aria-keyshortcuts="M">
+          <svg class="close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+          <svg class="open" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2Zm6-2v15m8-12v15"/></svg>
+        </button>
+      </div>
+      <nav aria-label="ゲーム操作" data-label-en="Flight controls">
+        <button id="turn" class="piloting" aria-label="下流を向く" title="下流を向く">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11V9a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v6m-3.8-4 3.8 4 3.7-4"/>
+            <path d="M2 16c1.8 1.2 3.2 1.2 5 0s3.2-1.2 5 0M2 20c1.8 1.2 3.2 1.2 5 0s3.2-1.2 5 0 3.2 1.2 5 0 3.2-1.2 5 0"/>
+          </svg>
+          <span id="turnName">下流へ</span>
+        </button>
+        <button id="view" aria-label="視点切替" data-label-en="Change view" title="視点切替　V" data-title-en="Change view · V" data-lens="stream" aria-keyshortcuts="V">
+          <span id="viewName">俯瞰</span>
+          <svg class="stream" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5L2 8Zm0 4 10 5 10-5M2 16l10 5 10-5"/></svg>
+          <svg class="valley" viewBox="0 0 24 24"><path d="m2 11 6-7 6 7 3-4 5 5M2 15q3-2 6 0t6 0 8 0M2 20q3-2 6 0t6 0 8 0"/></svg>
+          <svg class="map" viewBox="0 0 24 24"><path d="M2 18 9 6l5.5 9L18 9l4 9H2Z"/><circle cx="16" cy="5" r="1.7"/></svg>
+        </button>
+        <button id="language" lang="en" aria-label="Switch to English" title="English">EN</button>
+        <button id="music" aria-label="環境音" data-label-en="Ambient sound" title="環境音" data-title-en="Ambient sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 9H6L11 5V19L6 15H2Z"/><path class="off" d="M16 9.5l5 5m0-5-5 5"/><path class="on" d="M15 9q3 3 0 6M18 6q6 6 0 12"/></svg></button>
+        <button id="pause" aria-label="一時停止" data-label-en="Pause" title="一時停止　Esc" data-title-en="Pause · Esc" aria-keyshortcuts="Escape"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="3.2"/></svg></button>
+      </nav>
+      <div id="modes" role="group" aria-label="撮影モード" data-label-en="Camera mode">
+        <button id="flight" aria-pressed="true" aria-keyshortcuts="C" title="追尾視点に戻る　C" data-title-en="Follow the drone · C" data-en="Flight">飛行</button>
+        <button id="finder" aria-pressed="false" aria-keyshortcuts="C" title="機体を隠して構図を決める　C" data-title-en="Frame a shot without the drone · C" data-en="Free camera">自由撮影</button>
+      </div>
+      <div id="tools" role="group" aria-label="カメラ操作" data-label-en="Camera controls" hidden>
+        <button id="pl" aria-expanded="false" aria-controls="filter" aria-keyshortcuts="P" aria-label="偏光フィルター" data-label-en="Polarizer" title="偏光の調整　P で反射を切替" data-title-en="Adjust polarizer · P toggles glare reduction"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 18.4 18.4 5.6A9 9 0 0 1 5.6 18.4Z" fill="currentColor" stroke="none"/></svg>PL</button>
+        <div id="filter" hidden>
+          <label for="polarizer" data-en="Cut glare">反射を抑える</label>
+          <input id="polarizer" type="range" aria-label="反射を抑える" data-label-en="Cut glare" min="0" max="100" value="0">
+          <output id="percent" for="polarizer">0%</output>
+          <button id="closeFilter" aria-label="調整を閉じる" data-label-en="Close adjustment"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></button>
+        </div>
+        <button id="wide" aria-pressed="false" aria-label="横長に切り取る" data-label-en="Widescreen crop" title="画面全体／ワイド" data-title-en="Full frame or widescreen">21:9</button>
+        <button id="out" aria-label="ズームアウト" data-label-en="Zoom out" title="ズームアウト　−" data-title-en="Zoom out · −"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="zoom" aria-label="等倍に戻す" data-label-en="Reset zoom" title="等倍に戻す" data-title-en="Reset zoom">1.0×</button>
+        <button id="in" aria-label="ズームイン" data-label-en="Zoom in" title="ズームイン　＋" data-title-en="Zoom in · +"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button id="level" aria-label="正面を向く" data-label-en="Center camera" title="正面を向く　R" data-title-en="Center camera · R" aria-keyshortcuts="R"><svg viewBox="0 0 24 24"><path d="M3 9V5h4m10 0h4v4m0 6v4h-4M7 19H3v-4M2 12h7m6 0h7"/><circle cx="12" cy="12" r="1"/></svg></button>
+      </div>
+      <div id="pad" aria-label="ドラッグで移動" data-label-en="Drag to move" hidden><i></i></div>
+      <div id="joystick" hidden><i></i></div>
+      <div id="lift" role="group" aria-label="高度調整" data-label-en="Altitude controls">
+        <output id="altitude" for="height" aria-live="off"><span id="meters">0.9</span><small>m</small></output>
+        <button id="rise" aria-label="上昇" data-label-en="Ascend" aria-keyshortcuts="ArrowUp Q" title="↑ / Q"><small>Q</small>
+          <svg viewBox="0 0 24 24"><path d="m4 15 8-7 8 7"/></svg>
+        </button>
+        <label id="rail">
+          <i></i><span id="destination" hidden></span>
+          <input type="range" id="height" min="0.5" max="17.5" step="0.1" value="0.9" aria-label="飛行高度（m）" data-label-en="Altitude in meters" title="ドラッグで高さを調整" data-title-en="Drag to set altitude">
+        </label>
+        <button id="sink" aria-label="下降" data-label-en="Descend" aria-keyshortcuts="ArrowDown E" title="↓ / E"><small>E</small>
+          <svg viewBox="0 0 24 24"><path d="m4 9 8 7 8-7"/></svg>
+        </button>
+      </div>
+      <button id="shutter" aria-label="撮影" data-label-en="Take photo" title="撮影　Space" data-title-en="Take photo · Space" aria-keyshortcuts="Space">
+        <svg viewBox="0 0 32 32"><path d="M5 10h5l2-3h8l2 3h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V12a2 2 0 0 1 2-2Z"/><circle cx="16" cy="17" r="5.3"/></svg>
+      </button>
+      <aside id="controls" aria-label="操作ガイド" data-label-en="Controls">
+        <button id="help" aria-expanded="true" aria-controls="bindings" aria-keyshortcuts="H">
+          <svg class="keys" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8"/></svg>
+          <svg class="touch" viewBox="0 0 24 24"><path d="M8 12V6a2 2 0 0 1 4 0v5-1a1.8 1.8 0 0 1 3.6 0v1a1.8 1.8 0 0 1 3.6 0v4c0 4-1.8 6-5 6h-2c-2.7 0-3.7-1-5-2.8l-3.4-4.5c-1.6-2.3 1-3.7 2.8-2L8 13zM5 7a5 5 0 1 1 10-1"/></svg>
+          <span class="hide-help" data-en="Controls">操作ガイド</span>
+          <span class="show-help" data-en="Show controls">操作ガイドを表示</span>
+          <kbd class="keys" aria-hidden="true">H</kbd>
+          <svg class="hide-help" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg>
+          <svg class="show-help" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+        </button>
+        <div id="bindings">
+          <div class="keys">
+            <div><kbd data-key="KeyW">W</kbd><kbd data-key="KeyS">S</kbd><span data-en="Forward / back">前進・後退</span></div>
+            <div><kbd data-key="KeyA">A</kbd><kbd data-key="KeyD">D</kbd><span data-en="Left / right">左右移動</span></div>
+            <div class="piloting"><kbd data-key="ArrowLeft">←</kbd><kbd data-key="ArrowRight">→</kbd><span data-en="Turn">旋回</span></div>
+            <div class="aiming"><kbd data-key="ArrowLeft">←</kbd><kbd data-key="ArrowRight">→</kbd><span data-en="Pan camera">左右を向く</span></div>
+            <div><kbd data-key="ShiftLeft ShiftRight">Shift</kbd><span data-en="Boost">加速</span></div>
+            <div><kbd data-key="ArrowUp">↑</kbd><kbd data-key="KeyQ">Q</kbd><span data-en="Ascend">上昇</span></div>
+            <div><kbd data-key="ArrowDown">↓</kbd><kbd data-key="KeyE">E</kbd><span data-en="Descend">下降</span></div>
+            <div><kbd data-key="KeyV">V</kbd><span class="piloting" data-en="Change view">視点切替</span><span class="aiming" data-en="Down / level">真下・水平</span></div>
+            <div><kbd data-key="KeyR">R</kbd><span class="piloting" data-en="Face upstream">上流を向く</span><span class="aiming" data-en="Reset aim">正面に戻す</span></div>
+            <div class="aiming"><kbd data-key="Minus NumpadSubtract">−</kbd><kbd data-key="Equal NumpadAdd">+</kbd><span data-en="Zoom">ズーム</span></div>
+            <div class="aiming"><kbd data-key="KeyI">I</kbd><kbd data-key="KeyK">K</kbd><span data-en="Tilt camera">上下を向く</span></div>
+            <div><kbd data-key="KeyC">C</kbd><span class="piloting" data-en="Free camera">自由撮影</span><span class="aiming" data-en="Back to flight">飛行に戻る</span></div>
+            <div><kbd data-key="Space">Space</kbd><span data-en="Take photo">写真を撮る</span></div>
+            <div class="piloting"><kbd data-key="Escape">Esc</kbd><span data-en="Pause">一時停止</span></div>
+            <div class="piloting"><kbd data-en="Click">クリック</kbd><span data-en="Fly to point">地点へ移動</span></div>
+            <p class="piloting" data-en="Left drag to fly · Right drag to turn · M cycles maps">左ドラッグで移動・右ドラッグで旋回・M 地図切替</p>
+            <p class="aiming" data-en="Drag to aim · Scroll to zoom · P for PL · Esc to exit">ドラッグで回転・ホイールでズーム・P 偏光・Esc 戻る</p>
+          </div>
+          <dl class="touch">
+            <dt data-en="Move">移動</dt><dd class="piloting" data-en="Drag on left or tap a spot">左でドラッグか地点タップ</dd><dd class="aiming" data-en="Left stick">左下のスティック</dd>
+            <dt class="piloting" data-en="Turn">旋回</dt><dd class="piloting" data-en="Swipe ↔ on right">右側で横スワイプ</dd>
+            <dt class="aiming" data-en="Aim">カメラ回転</dt><dd class="aiming" data-en="Drag the scene">画面をドラッグ</dd>
+            <dt data-en="Altitude">高度</dt><dd data-en="Right slider or ↑ ↓">右の目盛りか ↑ ↓</dd>
+            <dt data-en="View">視点</dt><dd data-en="Top-right view icon">右上の視点ボタン</dd>
+            <dt class="aiming" data-en="Zoom">ズーム</dt><dd class="aiming" data-en="Pinch or − / +">ピンチか − / ＋</dd>
+            <dt class="aiming" data-en="Lens">レンズ</dt><dd class="aiming" data-en="21:9 crop · PL cuts glare">21:9 ワイド・PL 偏光</dd>
+            <dt class="piloting" data-en="Aim">構図</dt><dd class="piloting" data-en="Tap Free camera">「自由撮影」をタップ</dd>
+            <dt class="aiming" data-en="Resume">戻る</dt><dd class="aiming" data-en="Tap Flight">「飛行」をタップ</dd>
+            <dt data-en="Shoot">撮影</dt><dd data-en="Bottom-right shutter">右下のカメラボタン</dd>
+          </dl>
+        </div>
+      </aside>
+      <div id="milestone" role="status" hidden>
+        <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14"/><path d="m9 16 5 5 9-10"/></svg>
+        <strong data-en="Mission complete">ミッション達成</strong>
+        <span data-en="You took 5 photos">写真を5枚撮りました</span>
+      </div>
+      <p id="tip" role="status"></p>
+      <div id="flash"></div>
+    </div>
+    <p id="status" role="status">Loading the valley…</p>
+    <dialog id="menu" aria-labelledby="title">
+      <h1 id="title" data-en="Valley Flight">渓谷フライト</h1>
+      <p data-en="Take five photos. The same spot counts. Keep shooting after five.">好きな写真を5枚撮ろう。同じ場所でもOK。達成後も撮影できます。</p>
+      <dl>
+        <div><dt data-en="Move">移動</dt><dd><span class="keys"><kbd>WASD</kbd> <span data-en="or left drag. Click to fly to a spot.">か左ドラッグ。クリックで地点へ移動。</span> <kbd>Shift</kbd> <span data-en="to boost">で加速</span></span><span class="touch" data-en="Drag on the left or tap a spot.">左側をドラッグ、地点をタップして移動</span></dd></div>
+        <div><dt data-en="Turn">旋回</dt><dd><span class="keys" data-en="← → or right drag. R faces upstream.">左右キーか右ドラッグ。R で上流を向く</span><span class="touch" data-en="Swipe on the right.">画面の右側を横スワイプ</span></dd></div>
+        <div><dt data-en="Map">地図</dt><dd data-en="Upstream is at the top. The white arrow marks your position. Tap Full or Local, × to hide, and the map icon to reopen. M cycles through all three.">上が上流、白い矢印が現在地。「全体」「周辺」で切替。× で閉じ、地図アイコンで再表示。M キーでも全体・周辺・非表示を切り替えられます。</dd></div>
+        <div><dt data-en="Downstream">下流へ</dt><dd data-en="Tap Downstream, then fly under both bridges to the marsh and lake.">「下流へ」で向きを変えて、二つの橋をくぐると湿原と湖に着きます。</dd></div>
+        <div><dt data-en="Altitude">高度</dt><dd><span data-en="Right slider">右の目盛り</span><span class="keys">　<kbd>↑ / Q</kbd> <span data-en="up">上昇</span>　<kbd>↓ / E</kbd> <span data-en="down">下降</span></span><span class="touch" data-en=" or hold ↑ or ↓">、または上下ボタンを長押し</span></dd></div>
+        <div><dt data-en="View">視点切替</dt><dd><span class="keys"><kbd>V</kbd> <span data-en="or ">または</span></span><span data-en="View button at the top right">右上の視点ボタン</span></dd></div>
+        <div><dt data-en="Free camera">自由撮影</dt><dd><span class="keys"><span data-en="Press ">PC は </span><kbd>C</kbd><span data-en=" to switch. Drag to look around."> で切替、ドラッグで回転。</span></span><span class="touch" data-en="Tap Free camera. Swipe to aim. Fly with the left stick.">スマホは「自由撮影」をタップ。画面をなぞって回転、左下で移動。</span></dd></div>
+        <div><dt data-en="Zoom">ズーム</dt><dd><span class="keys" data-en="Scroll or use">ホイールまたは</span><span class="touch" data-en="Pinch or use">ピンチまたは</span> ＋ ／ −</dd></div>
+        <div><dt data-en="Polarizer">偏光</dt><dd data-en="In Free camera, adjust PL to cut glare. P toggles it.">自由撮影の PL で反射を調整。P で切替。</dd></div>
+        <div><dt data-en="Shoot">撮影</dt><dd><span class="keys"><kbd>Space</kbd> <span data-en="or ">スペースキー、</span></span><span data-en="Shutter at the bottom right">右下のカメラ</span></dd></div>
+      </dl>
+      <p class="notice" data-en="Follow the boardwalk at the sign. Rise above the pool and watch the trout return.">道しるべから木道をたどって展望デッキへ。池で高度を上げると魚が戻ります。</p>
+      <p class="notice" data-en="Let go to hover. Open the album to revisit a shot or make a set of five. Save photos before restarting or reloading.">手を離すとその場でホバリング。左上のアルバムから撮影位置に戻ったり、5枚の組写真を作れます。再読み込みや再スタート前に保存を。</p>
+      <div class="actions">
+        <button id="resume" autofocus><svg viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z" fill="currentColor"/></svg><span data-en="Resume">つづける</span></button>
+        <button id="again"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 1 7"/></svg><span data-en="Restart">最初から</span></button>
+      </div>
+    </dialog>
+    <dialog id="gallery" aria-labelledby="albumTitle">
+      <div class="heading">
+        <h1 id="albumTitle" data-en="Album">アルバム</h1>
+        <span id="albumCount"></span>
+        <span class="complete" id="albumFinished" hidden data-en="Mission complete">ミッション達成</span>
+        <button id="closeAlbum" aria-label="フライトに戻る" data-label-en="Return to flight" autofocus><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <p id="empty" data-en="Use the shutter at the bottom right to take your first photo.">右下のカメラボタンで、最初の1枚を撮ろう。</p>
+      <figure hidden>
+        <img id="picture" alt="">
+        <figcaption>
+          <span><span id="caption"></span><small id="dimensions"></small></span>
+          <div class="photoActions">
+            <button id="revisit"><svg viewBox="0 0 24 24"><path d="M8 16H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-3"/><circle cx="12" cy="10" r="3.5"/><path d="m8 22 4-5 4 5"/></svg><span data-en="Revisit">撮影位置へ</span></button>
+            <button id="compose" hidden><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M2 11h20M2 16h20M12 11v10"/></svg><span data-en="Five-photo set">5枚の組写真</span></button>
+            <a id="save" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-en="Save original">原寸で保存</span></a>
+          </div>
+        </figcaption>
+      </figure>
+      <p id="setError" role="alert" hidden data-en="Could not create the set. Try again.">組写真の作成に失敗しました。もう一度お試しください。</p>
+      <section id="editor" hidden>
+        <div id="sheet" role="group" aria-label="組写真" data-label-en="Photo set"></div>
+        <p data-en="Select a frame, then a thumbnail to swap. Frame 1 is the main photo.">枠を選び、下の写真をタップして入れ替え。1番が主役です。</p>
+        <div class="photoActions">
+          <button id="backToPhotos" data-en="Back to photos">写真に戻る</button>
+          <a id="saveSet" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-en="Save set">組写真を保存</span></a>
+        </div>
+      </section>
+      <div id="roll"></div>
+    </dialog>
+  </main>
+  <script>
+    if (document.documentElement.lang === 'ja') document.getElementById('status').textContent = '渓谷を準備中…';
+  </script>
+  <script type="module">
+    import('./assets/brook.js').catch(() => {
+      const status = document.getElementById('status');
+      if (!status.textContent.includes('WebGL')) {
+        status.textContent = document.documentElement.lang === 'en'
+          ? 'Could not load Valley Flight. Reload the page to try again.'
+          : '読み込めませんでした。ページを再読み込みしてください。';
+      }
+    });
+  </script>
+</body>
+</html>
