@@ -1,6 +1,6 @@
 # Valley Flight
 
-[**Play in English**](https://tsetsugekka.github.io/valley-flight/) · [日本語で遊ぶ](https://tsetsugekka.github.io/valley-flight/?lang=ja) · [Start facing downstream](https://tsetsugekka.github.io/valley-flight/?route=downstream)
+[**Play in English**](https://tsetsugekka.github.io/valley-flight/) · [日本語で遊ぶ](https://tsetsugekka.github.io/valley-flight/?lang=ja)
 
 [![A quadcopter over the valley](cover.webp)](https://tsetsugekka.github.io/valley-flight/)
 
@@ -8,7 +8,9 @@ Fly a small quadcopter through a summer river valley and take five photographs. 
 
 ## A first flight
 
-Start low and follow the boardwalk to the viewing deck. Hover above the quiet inlet and open the free camera. Move the polarizer slider to trade the reflection of the sky for a view of the riverbed. Then turn downstream, slip under the suspension bridge and look for a family of ducks beyond the wildflowers.
+You start just above the rapids, facing downstream. Hold W or drag forward to follow the stream past the boardwalk, under both bridges and through the marsh to the lake. The top of both maps always points downstream. You have 289 metres ahead of you and another 41 metres to explore behind you.
+
+For a quieter shot, stop by the viewing deck on your right. Open the free camera and move the polarizer slider to trade the reflection of the sky for a view of the riverbed.
 
 Open the album to return to the viewpoint of a favorite shot, save a JPEG, or arrange five pictures into a single print. **Save your photos before restarting or closing the tab.** The album lives in the current session.
 

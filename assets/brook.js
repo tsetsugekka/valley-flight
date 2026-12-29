@@ -1,6 +1,6 @@
 import { viewfinder } from './finder.js?v=6';
 import { clearance, flightMap, plan, reachable } from './navigation.js?v=3';
-import { minimap } from './minimap.js?v=3';
+import { minimap } from './minimap.js?v=4';
 import { arrange, makeSet, printPhoto } from './prints.js?v=1';
 import { photoTitle } from './titles.js?v=8';
 import { shoals } from './fish.js?v=7';
@@ -116,14 +116,14 @@ const shutter = $('shutter'),
   bindings = $('bindings');
 const liftKeys = [$('rise'), $('sink')];
 const liftPointers = new Map();
-const maps = minimap(canvas);
+const launch = new V(0, 0.91, -22);
+const maps = minimap(canvas, launch);
 const ceiling = 17.5;
 let headroom = ceiling,
   climb = 0,
   floor = 0.5,
   tapDirection = 0,
   tapUntil = 0;
-const startHeading = new URLSearchParams(location.search).get('route') === 'downstream' ? Math.PI : 0;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fogBlue = new T.Color(0x799bb9),
   follow = new V();
@@ -199,8 +199,8 @@ function reset() {
   accel.set(0, 0, 0);
   floor = 0.5;
   headroom = ceiling;
-  p.set(0, 0.91, 0);
-  desiredHeading = heading = chaseYaw = startHeading;
+  p.copy(launch);
+  desiredHeading = heading = chaseYaw = Math.PI;
   follow.copy(p);
   craft.reset();
   water.reset();

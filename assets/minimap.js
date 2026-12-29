@@ -12,8 +12,9 @@ function band(h) {
 // could disappear on phones while the later bridge and name layers survived.
 function survey(ctx, cx, cz, sx, sz, fade = 0) {
   const { width, height } = ctx.canvas;
-  const left = Math.max(0, Math.round(cx - grid.width * sx / 2));
-  const right = Math.min(width, Math.round(cx + grid.width * sx / 2));
+  const halfWidth = grid.width * Math.abs(sx) / 2;
+  const left = Math.max(0, Math.round(cx - halfWidth));
+  const right = Math.min(width, Math.round(cx + halfWidth));
   ctx.save();
   for (let row = 0; row < height; row++) {
     const z = (row + .5 - cz) / sz;
@@ -129,10 +130,11 @@ function localMap(canvas, caption) {
       g.clearRect(0, 0, tile.width, tile.height);
       survey(g, tile.width / 2, tile.height / 2 - center, pixels, pixels);
     }
-    ctx.resetTransform();
+    // Downstream (+Z) is up. Turn the terrain and all bearings together.
+    ctx.setTransform(-1, 0, 0, -1, canvas.width, canvas.height);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(tile, (canvas.width - tile.width) / 2 - x * pixels, (canvas.height - tile.height) / 2 + center - row);
-    ctx.setTransform(unit, 0, 0, unit, canvas.width / 2, canvas.height / 2);
+    ctx.setTransform(-unit, 0, 0, -unit, canvas.width / 2, canvas.height / 2);
 
     ctx.save();
     ctx.rotate(-heading);
@@ -204,10 +206,11 @@ function localMap(canvas, caption) {
   };
 }
 
-// The overview stays fixed from the upper gravel bed to the lake outlet.
+// Keep the lake at the top and the text upright at every heading.
 // Expand the transverse axis on small screens so the side channel is legible.
-function overviewMap(canvas, caption) {
+function overviewMap(canvas, caption, launch) {
   const { upstream, downstream } = flightLimits;
+  const places = [[launch.x, launch.z, '起点', 'Launch'], ...sights];
   const base = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   let xAt, zAt;
@@ -218,9 +221,9 @@ function overviewMap(canvas, caption) {
     const g = base.getContext('2d');
     ctx.scale(2, 2);
     ctx.lineJoin = 'round';
-    const sx = .4 * w / grid.width, sy = (h - 24) / (downstream - upstream);
+    const sx = -.4 * w / grid.width, sy = (24 - h) / (downstream - upstream);
     xAt = x => .232 * w + sx * x;
-    zAt = z => 12 + sy * (z - upstream);
+    zAt = z => 12 + sy * (z - downstream);
     survey(g, 2 * xAt(0), 2 * zAt(0), 2 * sx, 2 * sy, 24);
     g.scale(2, 2);
     for (const { x, z, span } of crossings) {
@@ -233,14 +236,14 @@ function overviewMap(canvas, caption) {
     g.shadowColor = '#021a1c';
     g.shadowBlur = 4;
     const labels = [];
-    for (const [, z, ja, en, short] of sights) {
+    for (const [, z, ja, en, short] of places) {
       const y = zAt(z);
       const bridge = z === suspension.z || z === crossing.z;
       if (!bridge && labels.some(other => Math.abs(y - other) < size + 6)) continue;
       labels.push(y);
       const english = short && g.measureText(en).width > .48 * w ? short : en;
-      const label = z === 0 ? (language === 'en' ? 'Launch' : '起点') : language === 'en' ? english : ja;
-      g.fillStyle = bridge ? '#ffe3ae' : z === 0 ? '#bffff5' : '#f2faf8';
+      const label = language === 'en' ? english : ja;
+      g.fillStyle = bridge ? '#ffe3ae' : z === launch.z ? '#bffff5' : '#f2faf8';
       g.beginPath();
       g.arc(.452 * w, y, 1.6, 0, 2 * Math.PI);
       g.fill();
@@ -277,23 +280,24 @@ function overviewMap(canvas, caption) {
     ctx.strokeStyle = '#bdfff4d9';
     ctx.lineWidth = 1;
     ctx.stroke();
-    aircraft(ctx, heading, radius / 15);
+    aircraft(ctx, heading - Math.PI, radius / 15);
     ctx.restore();
-    const d = Math.round(Math.abs(z));
+    const offset = z - launch.z;
+    const d = Math.round(Math.abs(offset));
     const en = language === 'en';
-    let label = en ? '↑ Upstream' : '↑ 上流　下流 ↓';
+    let label = en ? '↑ Downstream' : '↑ 下流　上流 ↓';
     if (d) label = en
-      ? d + ' m ' + (z > 0 ? 'downstream' : 'upstream')
-      : '起点から' + (z > 0 ? '下流 ' : '上流 ') + d + ' m';
+      ? d + ' m ' + (offset > 0 ? 'downstream' : 'upstream')
+      : '起点から' + (offset > 0 ? '下流 ' : '上流 ') + d + ' m';
     if (caption.textContent !== label) caption.textContent = label;
   };
 }
 
-export function minimap(flight) {
+export function minimap(flight, launch) {
   const get = id => document.getElementById(id);
   const panel = get('mapPanel'), toggle = get('mapToggle'), caption = get('mapCaption');
   const overview = get('overview'), nearby = get('minimap');
-  const drawFull = overviewMap(overview, caption), drawLocal = localMap(nearby, caption);
+  const drawFull = overviewMap(overview, caption, launch), drawLocal = localMap(nearby, caption);
   let lastX, lastZ, lastAngle, lastRoute, lastLanguage, refresh = true;
   new ResizeObserver(() => { refresh = true; }).observe(overview);
   function labelToggle() {

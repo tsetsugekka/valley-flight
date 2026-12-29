@@ -100,11 +100,11 @@ assert(groundAt(channel(292).x, 292) < 0);
 assert(groundAt(channel(309).x, 309) > 0);
 // A first flight at the default altitude should follow water for the
 // whole length of the new passage without steering assistance.
-for (let z = 0; z <= flightLimits.downstream; z += .125) {
+for (let z = -22; z <= flightLimits.downstream; z += .125) {
   assert(groundAt(0, z) < -.06 && flightFloor(0, z) < .91);
 }
 for (const [x, z, r, , lean] of riparian) {
-  if (z > 0) assert(Math.abs(x - .91 * lean) > r + .45, 'space for both propellers at launch altitude');
+  if (z >= -22) assert(Math.abs(x - .91 * lean) > r + .45, 'space for both propellers at launch altitude');
 }
 // Sample a full circuit, with different phases of the four paddle strokes.
 const flock = Array.from({length: 4}, () => new Vector3());

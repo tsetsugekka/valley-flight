@@ -56,7 +56,7 @@
             <button id="mapFull" aria-pressed="true" aria-controls="overview" data-en="Full" title="渓谷全体と現在地" data-title-en="Full valley and current position">全体</button>
             <button id="mapLocal" aria-pressed="false" aria-controls="minimap" data-en="Local" title="周辺の地形と進行方向" data-title-en="Nearby terrain and heading">周辺</button>
           </div>
-          <button id="mapSurface" aria-label="全体と周辺を切り替え" data-label-en="Switch between full and local maps" aria-describedby="mapCaption" title="上が上流。白い矢印が現在地と向きです" data-title-en="Upstream is at the top. The white arrow shows your position and heading.">
+          <button id="mapSurface" aria-label="全体と周辺を切り替え" data-label-en="Switch between full and local maps" aria-describedby="mapCaption" title="上が下流。白い矢印が現在地と向きです" data-title-en="Downstream is at the top. The white arrow shows your position and heading.">
             <canvas id="overview" aria-hidden="true"></canvas>
             <canvas id="minimap" width="320" height="320" aria-hidden="true" hidden></canvas>
             <span id="mapCaption"></span>
@@ -68,12 +68,12 @@
         </button>
       </div>
       <nav aria-label="ゲーム操作" data-label-en="Flight controls">
-        <button id="turn" class="piloting" aria-label="下流を向く" title="下流を向く">
+        <button id="turn" class="piloting" aria-label="上流を向く" title="上流を向く">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 11V9a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v6m-3.8-4 3.8 4 3.7-4"/>
             <path d="M2 16c1.8 1.2 3.2 1.2 5 0s3.2-1.2 5 0M2 20c1.8 1.2 3.2 1.2 5 0s3.2-1.2 5 0 3.2 1.2 5 0 3.2-1.2 5 0"/>
           </svg>
-          <span id="turnName">下流へ</span>
+          <span id="turnName">上流へ</span>
         </button>
         <button id="view" aria-label="視点切替" data-label-en="Change view" title="視点切替　V" data-title-en="Change view · V" data-lens="stream" aria-keyshortcuts="V">
           <span id="viewName">俯瞰</span>
@@ -180,8 +180,8 @@
       <dl>
         <div><dt data-en="Move">移動</dt><dd><span class="keys"><kbd>WASD</kbd> <span data-en="or left drag. Click to fly to a spot.">か左ドラッグ。クリックで地点へ移動。</span> <kbd>Shift</kbd> <span data-en="to boost">で加速</span></span><span class="touch" data-en="Drag on the left or tap a spot.">左側をドラッグ、地点をタップして移動</span></dd></div>
         <div><dt data-en="Turn">旋回</dt><dd><span class="keys" data-en="← → or right drag. R faces upstream.">左右キーか右ドラッグ。R で上流を向く</span><span class="touch" data-en="Swipe on the right.">画面の右側を横スワイプ</span></dd></div>
-        <div><dt data-en="Map">地図</dt><dd data-en="Upstream is at the top. The white arrow marks your position. Tap Full or Local, × to hide, and the map icon to reopen. M cycles through all three.">上が上流、白い矢印が現在地。「全体」「周辺」で切替。× で閉じ、地図アイコンで再表示。M キーでも全体・周辺・非表示を切り替えられます。</dd></div>
-        <div><dt data-en="Downstream">下流へ</dt><dd data-en="Tap Downstream, then fly under both bridges to the marsh and lake.">「下流へ」で向きを変えて、二つの橋をくぐると湿原と湖に着きます。</dd></div>
+        <div><dt data-en="Map">地図</dt><dd data-en="Downstream is at the top. The white arrow marks your position. Tap Full or Local, × to hide, and the map icon to reopen. M cycles through all three.">上が下流、白い矢印が現在地。「全体」「周辺」で切替。× で閉じ、地図アイコンで再表示。M キーでも全体・周辺・非表示を切り替えられます。</dd></div>
+        <div><dt data-en="Downstream">下流へ</dt><dd data-en="Fly straight ahead from launch, under both bridges and on to the marsh and lake.">出発地点からまっすぐ進むと、二つの橋の先に湿原と湖が広がります。</dd></div>
         <div><dt data-en="Altitude">高度</dt><dd><span data-en="Right slider">右の目盛り</span><span class="keys">　<kbd>↑ / Q</kbd> <span data-en="up">上昇</span>　<kbd>↓ / E</kbd> <span data-en="down">下降</span></span><span class="touch" data-en=" or hold ↑ or ↓">、または上下ボタンを長押し</span></dd></div>
         <div><dt data-en="View">視点切替</dt><dd><span class="keys"><kbd>V</kbd> <span data-en="or ">または</span></span><span data-en="View button at the top right">右上の視点ボタン</span></dd></div>
         <div><dt data-en="Free camera">自由撮影</dt><dd><span class="keys"><span data-en="Press ">PC は </span><kbd>C</kbd><span data-en=" to switch. Drag to look around."> で切替、ドラッグで回転。</span></span><span class="touch" data-en="Tap Free camera. Swipe to aim. Fly with the left stick.">スマホは「自由撮影」をタップ。画面をなぞって回転、左下で移動。</span></dd></div>
@@ -231,7 +231,7 @@
     if (document.documentElement.lang === 'ja') document.getElementById('status').textContent = '渓谷を準備中…';
   </script>
   <script type="module">
-    import('./assets/brook.js').catch(() => {
+    import('./assets/brook.js?v=2').catch(() => {
       const status = document.getElementById('status');
       if (!status.textContent.includes('WebGL')) {
         status.textContent = document.documentElement.lang === 'en'
