@@ -34,8 +34,8 @@ export function viewfinder(canvas, polarizer) {
       const english = document.documentElement.lang === 'en';
       if (matchMedia('(pointer: coarse)').matches) {
         const fly = english
-          ? 'Drag in the center to fly, or tap a destination. Swipe sideways from an edge or tap the compass below minus to open the turn controls. Swipe vertically at an edge to change altitude.'
-          : '中央でドラッグして移動、行き先をタップして飛行。画面の端で横にスワイプ、またはマイナスの下のボタンをタップして旋回ボタンを開きます。画面の端で上下にスワイプして昇降。';
+          ? 'Drag in the center to fly, or tap a destination. Swipe sideways from an edge or tap the bottom-left compass to open the turn controls. Swipe vertically at an edge to change altitude.'
+          : '中央でドラッグして移動、行き先をタップして飛行。画面の端で横にスワイプ、または左下のコンパスをタップして旋回ボタンを開きます。画面の端で上下にスワイプして昇降。';
         const aim = english
           ? 'Drag to look around, pinch to zoom, and use the left stick to move. Tap Flight to return.'
           : 'ドラッグで回転、ピンチでズーム、左下のスティックで移動。「飛行」で戻ります。';

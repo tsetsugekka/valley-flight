@@ -27,7 +27,9 @@ Open the album to return to the viewpoint of a favorite shot, save a JPEG, or ar
 | Frame a shot | Drag to aim, scroll to zoom, P to toggle the polarizer |
 | Take a photo | Space or the shutter button |
 
-On touchscreens, drag in the center of the scene to fly. Drag farther to fly faster, or tap a reachable spot to fly there. Start a swipe just inside any edge. Swipe sideways to turn or vertically to change altitude. You can also hold **+** or **−** on the right, drag the height scale, or tap the compass below **−** to reveal the left and right turn buttons. Tap **Free camera** to frame a shot. Drag to look around, move with the left stick and pinch to zoom.
+On desktop, click the compass between the altitude scale and the shutter to reveal the turn arrows. Click an arrow to turn a little or hold it to keep turning.
+
+On touchscreens, drag in the center of the scene to fly. Drag farther to fly faster, or tap a reachable spot to fly there. Start a swipe just inside any edge. Swipe sideways to turn or vertically to change altitude. You can also hold **+** or **−** on the right, drag the height scale, or tap the bottom-left compass to reveal the left and right turn buttons. Tap **Free camera** to frame a shot. Drag to look around, move with the left stick and pinch to zoom.
 
 ## Run locally
 

@@ -1,4 +1,4 @@
-import { viewfinder } from './finder.js?v=7';
+import { viewfinder } from './finder.js?v=8';
 import { clearance, flightMap, plan, reachable } from './navigation.js?v=3';
 import { minimap } from './minimap.js?v=4';
 import { arrange, makeSet, printPhoto } from './prints.js?v=1';
@@ -441,7 +441,7 @@ surface.addEventListener('pointerdown', (event) => {
     y = event.clientY;
   const edge = event.pointerType === 'touch' && atEdge(x, y);
   const button = event.target.closest('#hud button');
-  if (event.target !== canvas && !(edge && button && !button.closest('#lift'))) return;
+  if (event.target !== canvas && !(edge && button && !button.closest('#lift, #yawPad'))) return;
   if ((right || edge) ? steering : joystick) return;
   // Retain the pressed frame even if the drone is still travelling at release.
   const control = { x, y, id: event.pointerId, drag: false };
