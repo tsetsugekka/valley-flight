@@ -14,7 +14,7 @@
   <link rel="icon" href="./camera.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="en" href="./">
   <link rel="alternate" hreflang="ja" href="./?lang=ja">
-  <link rel="stylesheet" href="./assets/brook.css?v=6">
+  <link rel="stylesheet" href="./assets/brook.css?v=7">
   <script>
     if (new URLSearchParams(location.search).get('lang') === 'ja') {
       document.documentElement.lang = 'ja';
@@ -116,7 +116,6 @@
         <span data-en="Swipe up or down at an edge for altitude">画面の端で上下にスワイプして昇降</span>
       </div>
       <div id="lift" role="group" aria-label="高度" data-label-en="Altitude">
-        <span class="touch" data-en="ALT">高度</span>
         <output id="altitude" for="height" aria-live="off"><span id="meters">0.9</span><small>m</small></output>
         <button id="rise" aria-label="上昇" data-label-en="Ascend" aria-keyshortcuts="ArrowUp Q" title="上昇" data-title-en="Ascend"><small>Q</small>
           <svg viewBox="0 0 24 24"><path class="keys" d="m4 15 8-7 8 7"/><path class="touch" d="M5 12h14M12 5v14"/></svg>

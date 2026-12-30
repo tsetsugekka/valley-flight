@@ -2247,9 +2247,6 @@ html:lang(en) #caption {
 }
 /* Touch altitude scale */
 @media (pointer: coarse) {
-  #hud {
-    --track-height: clamp(48px, (100dvh - var(--top) - var(--base) - var(--shutter) - 355px) * .41 + 43px, 223px);
-  }
   #hud:not(.framing) button,
   #lift,
   #rail {
@@ -2269,52 +2266,9 @@ html:lang(en) #caption {
     vertical-align: -5px;
     stroke-width: 2;
   }
-  #lift {
-    width: 48px;
-    right: calc(var(--right) + (var(--shutter) - 48px) / 2);
-    bottom: calc(var(--base) + var(--shutter) + 11px);
-    padding: 9px 0 3px;
-    border-radius: 24px;
-    border-color: #defefb4f;
-    background: #061e1b94;
-    backdrop-filter: blur(12px);
-  }
-  #lift > span {
-    font: 650 9px/1.2 system-ui, sans-serif;
-    letter-spacing: .11em;
-    color: var(--mark);
-  }
-  #altitude {
-    gap: 2px;
-    font: 600 13px/1.5 system-ui, sans-serif;
-    font-variant-numeric: tabular-nums;
-  }
-  #altitude small {
-    font-size: 10px;
-  }
-  #lift button {
-    height: 40px;
-    border-radius: 50%;
-  }
   #lift button:active {
     color: var(--mark);
     background: #72ffe021;
-  }
-  #rail {
-    margin-block: 3px;
-  }
-  #hud:not(.framing) #rail {
-    height: var(--track-height);
-  }
-  #rail::before {
-    background-size: 5px 10%, 13px 20%;
-  }
-  #rail::after {
-    width: 13px;
-  }
-  #rail i {
-    height: 3px;
-    width: 26px;
   }
 }
 
@@ -2445,45 +2399,7 @@ html:lang(en) #caption {
     from { opacity: 0; transform: scale(.78) }
   }
 }
-@media (pointer: coarse) and (min-height: 646px) {
-  #maps {
-    --chart: clamp(96px, min(27dvh, 100dvh - var(--top) - var(--base) - var(--shutter) - 302px - var(--track-height)), 320px);
-  }
-}
-@media (pointer: coarse) and (max-width: 430px) {
-  #frame:not([hidden]) + #hud #lift > span {
-    display: none;
-  }
-}
-/* In landscape the shutter sits below the map, leaving a full-height scale. */
 @media (pointer: coarse) and (max-height: 520px) and (min-width: 481px) {
-  #hud nav {
-    right: calc(var(--right) + 54px);
-  }
-  #hud #lift {
-    width: 44px;
-    right: var(--right);
-    bottom: var(--base);
-    top: max(var(--top), 100% - var(--base) - 384px);
-    grid-template-rows: auto auto auto 1fr auto;
-  }
-  #hud #lift #rail {
-    height: auto;
-    align-self: stretch;
-  }
-  #hud #shutter {
-    right: calc(var(--right) + 104px);
-    width: 54px;
-    height: 54px;
-  }
-  #hud #maps {
-    right: calc(var(--right) + 58px);
-    bottom: calc(var(--base) + 64px);
-    --chart: clamp(80px, 100dvh - var(--top) - var(--base) - 190px, 202px);
-  }
-  #hud #tools {
-    bottom: calc(var(--base) + 64px);
-  }
   #swipeHint:not([data-step="fly"]) {
     --rise: clamp(24px, 100dvh - 302px, 48px);
     bottom: calc(var(--base) + 40px);
