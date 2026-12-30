@@ -2277,7 +2277,19 @@ html:lang(en) #caption {
     bottom: calc(var(--base) + var(--shutter) + 11px);
     padding: 9px 0 3px;
     border-radius: 24px;
-    border-color: #defefb4f;
+    isolation: isolate;
+    border-color: transparent;
+    background: none;
+    backdrop-filter: none;
+  }
+  #lift::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid #defefb4f;
+    border-radius: inherit;
     background: #061e1b94;
     backdrop-filter: blur(12px);
   }
@@ -2336,6 +2348,13 @@ html:lang(en) #caption {
     height: 24px;
     stroke-width: 1.8;
   }
+  #lift:has(#yawToggle[aria-expanded="true"])::before {
+    bottom: 50px;
+  }
+  #lift:has(#yawToggle[aria-expanded="true"]) #sink svg {
+    translate: 0 -5px;
+  }
+  #yawPad:has([aria-expanded="true"])::before,
   #yawToggle[aria-expanded="true"] {
     visibility: hidden;
   }
@@ -2343,34 +2362,47 @@ html:lang(en) #caption {
     display: flex;
     position: absolute;
     bottom: -4px;
-    right: -1px;
+    right: -2px;
     width: 96px;
     height: 46px;
     align-items: center;
-    border: 1px solid #defefb4f;
-    background: #082923da;
-    border-radius: 24px;
-    backdrop-filter: blur(12px);
-    transform-origin: right center;
+    filter: drop-shadow(0 1px 2px #001912) drop-shadow(0 0 4px #061612);
   }
-  #yawChoices::after {
-    content: '';
+  #yawChoices #yawDial {
     position: absolute;
-    left: 50%;
-    height: 19px;
-    border-left: 1px solid #ffffff50;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    stroke-width: 1;
+    pointer-events: none;
   }
   #yawChoices button {
     width: 50%;
-    height: 44px;
+    height: 46px;
+    padding-top: 12px;
+  }
+  #yawLeft {
+    padding-right: 8px;
+  }
+  #yawRight {
+    padding-left: 8px;
+  }
+  #yawChoices button:active {
+    background: transparent;
+  }
+  #yawChoices button svg {
+    stroke-width: 2.7;
   }
 }
 @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  #lift::before {
+    transition: bottom .16s ease-out;
+  }
   #yawChoices {
     animation: open-yaw .16s ease-out;
   }
   @keyframes open-yaw {
-    from { opacity: 0; transform: scaleX(.66) }
+    from { opacity: 0; transform: translate(7px, -3px) }
   }
 }
 @media (pointer: coarse) and (min-height: 646px) {

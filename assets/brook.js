@@ -429,7 +429,7 @@ function atEdge(x, y) {
   const side = clamp(innerWidth * 0.09, 32, 48);
   const left = max(side, $('album').getBoundingClientRect().left + 10);
   const right = min(innerWidth - side, $('lift').getBoundingClientRect().right - 8);
-  return y <= top + 3 || y >= bottom - 3 || x <= left || x >= right;
+  return y <= top + 3 || y >= bottom - 3 || x <= left + 4 || x >= right - 4;
 }
 const surface = document.querySelector('main');
 surface.addEventListener('pointerdown', (event) => {
@@ -550,7 +550,16 @@ function nudgeYaw(direction) {
   cancelNavigation();
   desiredHeading += direction * Math.PI / 24;
 }
+let dialHeading;
+function updateYawDial() {
+  if (reduced || dialHeading === heading) return;
+  dialHeading = heading;
+  // Scroll one repeating 15° interval per 60° of actual turn under the fixed needle.
+  const shift = ((heading - Math.PI) * 45 / Math.PI) % 15;
+  $('yawTicks').setAttribute('transform', `rotate(${shift})`);
+}
 function setYawOpen(open) {
+  if (open) updateYawDial();
   $('yawToggle').setAttribute('aria-expanded', String(open));
   $('yawChoices').hidden = !open;
 }
@@ -1106,6 +1115,7 @@ function fly(dt) {
 }
 
 function updateHud() {
+  if (!$('yawChoices').hidden) updateYawDial();
   if (!finder.active) maps.draw(p, heading, destination, language);
   const down = cos(desiredHeading) >= 0;
   const turn = down ? text('下流へ', 'Downstream') : text('上流へ', 'Upstream');

@@ -14,7 +14,7 @@
   <link rel="icon" href="./camera.svg" type="image/svg+xml">
   <link rel="alternate" hreflang="en" href="./">
   <link rel="alternate" hreflang="ja" href="./?lang=ja">
-  <link rel="stylesheet" href="./assets/brook.css?v=4">
+  <link rel="stylesheet" href="./assets/brook.css?v=5">
   <script>
     if (new URLSearchParams(location.search).get('lang') === 'ja') {
       document.documentElement.lang = 'ja';
@@ -133,11 +133,36 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><g id="yawSymbol"><path d="M5.5 8.5 2 12l3.5 3.5m13-7L22 12l-3.5 3.5"/><path fill="var(--mark)" stroke="none" d="m12 4 4.5 15-4.5-2.7L7.5 19Z"/></g></svg>
           </button>
           <div id="yawChoices" hidden>
+            <svg id="yawDial" viewBox="-48 -70 96 46" aria-hidden="true">
+              <defs>
+                <clipPath id="yawWindow"><rect x="-37" y="-69" width="74" height="19"/></clipPath>
+                <g id="yawStep" stroke-width="1.25">
+                  <path d="M0 -67v5.2"/>
+                  <path transform="rotate(7.5)" d="M0 -67v2.5" opacity=".64"/>
+                </g>
+              </defs>
+              <path d="M-37.2 -54.5A66 66 0 0 1 37.2 -54.5" opacity=".72"/>
+              <g clip-path="url(#yawWindow)">
+                <g id="yawTicks">
+                  <use href="#yawStep" transform="rotate(-60)"/>
+                  <use href="#yawStep" transform="rotate(-45)"/>
+                  <use href="#yawStep" transform="rotate(-30)"/>
+                  <use href="#yawStep" transform="rotate(-15)"/>
+                  <use href="#yawStep" transform="rotate(0)"/>
+                  <use href="#yawStep" transform="rotate(15)"/>
+                  <use href="#yawStep" transform="rotate(30)"/>
+                  <use href="#yawStep" transform="rotate(45)"/>
+                  <use href="#yawStep" transform="rotate(60)"/>
+                </g>
+              </g>
+              <path d="M0 -67v8" stroke="var(--mark)" stroke-width="1.8"/>
+              <path d="M0 -56.8l5.3 16.2L0 -43.3l-5.3 2.7Z" fill="var(--mark)" stroke="var(--mark)"/>
+            </svg>
             <button id="yawLeft" aria-label="左に旋回" data-label-en="Turn left">
-              <svg viewBox="0 0 24 24"><path d="M21 16C17 9 10 8 3.5 12m2-7-2 7 7 2"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.5 8 12l7 6.5"/></svg>
             </button>
             <button id="yawRight" aria-label="右に旋回" data-label-en="Turn right">
-              <svg viewBox="0 0 24 24"><path d="M3 16c4-7 11-8 17.5-4m-2-7 2 7-7 2"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5 16 12l-7 6.5"/></svg>
             </button>
           </div>
         </div>
@@ -277,7 +302,7 @@
     }
   </script>
   <script type="module">
-    import('./assets/brook.js?v=5').catch(() => {
+    import('./assets/brook.js?v=6').catch(() => {
       const status = document.getElementById('status');
       if (!status.classList.contains('failed')) {
         status.classList.add('failed');
