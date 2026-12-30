@@ -255,6 +255,9 @@ html:lang(en) #loadTitle {
   display: none;
 }
 #hud {
+  --glass: #04211e38;
+  --glass-blur: blur(2px);
+  --hud-shadow: 0 1px 3px #001812, 0 0 7px #001812bf;
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -458,7 +461,6 @@ nav {
   --map-width: 174px;
   --diameter: clamp(105px, 18vh, 158px);
   --bar: 36px;
-  --glass: #06232394;
   position: absolute;
   left: var(--left);
   top: calc(var(--top) + 74px);
@@ -471,7 +473,8 @@ nav {
 #maps.local #mapSurface,
 #mapToggle[aria-expanded='false'] {
   background: var(--glass);
-  backdrop-filter: blur(5px);
+  backdrop-filter: var(--glass-blur);
+  text-shadow: var(--hud-shadow);
   border-radius: 15px;
   box-shadow: inset 0 0 0 1px #dafffb42, 0 1px 9px #061b1a47;
 }
@@ -663,9 +666,10 @@ nav {
   position: absolute;
   right: var(--right);
   bottom: var(--base);
-  background: #0919122b;
-  color: #101f1d;
-  border: 2px solid var(--paper);
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  color: var(--paper);
+  border: 2px solid #fffef7cf;
   border-radius: 50%;
   box-shadow: 0 1px 7px #03161459;
 }
@@ -674,7 +678,8 @@ nav {
   position: absolute;
   inset: 4px;
   border-radius: 50%;
-  background: var(--paper);
+  background: #fffef716;
+  border: 1px solid #fffef77a;
   transition: background 0.24s;
 }
 #hud #shutter svg {
@@ -682,7 +687,6 @@ nav {
   width: 28px;
   height: 28px;
   stroke-width: 1.85;
-  filter: none;
 }
 #lift {
   position: absolute;
@@ -692,10 +696,11 @@ nav {
   bottom: calc(var(--base) + var(--shutter) + 19px);
   width: var(--shutter);
   padding: 7px 0 2px;
-  background: linear-gradient(100deg, #00171150, #03151178);
+  background: linear-gradient(100deg, #0017111f, #03151138);
   border-radius: 15px;
-  border: 1px solid #ffffff30;
-  backdrop-filter: blur(9px);
+  border: 1px solid #ffffff29;
+  backdrop-filter: var(--glass-blur);
+  text-shadow: var(--hud-shadow);
   font-variant-numeric: tabular-nums;
 }
 #altitude {
@@ -751,6 +756,7 @@ nav {
   left: 50%;
   width: 18px;
   translate: -50%;
+  filter: drop-shadow(0 1px 1px #001812b0);
   pointer-events: none;
 }
 #rail::before {
@@ -823,8 +829,9 @@ nav {
   position: absolute;
   left: 50%;
   translate: -50%;
-  background: #0719168a;
-  backdrop-filter: blur(12px);
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
+  text-shadow: var(--hud-shadow);
   border-radius: 40px;
   padding: 4px;
   box-shadow:
@@ -847,9 +854,9 @@ nav {
 }
 #modes [aria-pressed='true'],
 #tools [aria-pressed='true'] {
-  background: var(--paper);
-  color: #142722;
-  text-shadow: none;
+  background: #7ff5e429;
+  box-shadow: inset 0 0 0 1px #a9f9eab3;
+  color: var(--mark);
 }
 #tools {
   bottom: calc(var(--base) + 68px);
@@ -2287,8 +2294,8 @@ html:lang(en) #caption {
   height: 46px;
   border: 1px solid #defefb59;
   border-radius: 50%;
-  background: #061e1b94;
-  backdrop-filter: blur(12px);
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
   box-shadow: 0 2px 8px #00181038;
 }
 #yawPad svg {
@@ -2377,16 +2384,53 @@ html:lang(en) #caption {
   }
 }
 @media (pointer: coarse) {
+  #hud {
+    --touch-button: 46px;
+    --dial-width: clamp(82px, 50vw - 97px, 96px);
+    --button-base: calc(var(--base) + (var(--shutter) - var(--touch-button)) / 2);
+  }
   #yawPad {
     right: auto;
     left: calc(var(--left) - 10px);
-    bottom: calc(var(--base) + (var(--shutter) - 46px) / 2);
+    width: var(--dial-width);
+    bottom: var(--button-base);
+  }
+  #yawToggle,
+  #shutter {
+    height: var(--touch-button);
+    width: var(--touch-button);
+  }
+  #shutter,
+  #lift {
+    right: calc(var(--right) - 10px + (var(--dial-width) - var(--touch-button)) / 2);
+  }
+  #shutter {
+    bottom: var(--button-base);
+    border-width: 1.5px;
+  }
+  #shutter::before {
+    inset: 3px;
+  }
+  #hud #shutter svg {
+    width: 21px;
+    height: 21px;
+  }
+  #lift {
+    width: var(--touch-button);
+    bottom: calc(var(--button-base) + var(--touch-button) + 12px);
+  }
+  #altitude {
+    font-size: 13px;
+    gap: 1px;
+  }
+  #altitude small {
+    font-size: 10px;
+  }
+  #rail i {
+    width: 26px;
   }
 }
 @media (pointer: coarse) and (max-width: 390px) {
-  #yawPad {
-    width: clamp(82px, 50vw - 97px, 96px);
-  }
   #modes button {
     padding-inline: clamp(6px, 25vw - 81px, 14px);
   }
