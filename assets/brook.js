@@ -1,4 +1,4 @@
-import { viewfinder } from './finder.js?v=6';
+import { viewfinder } from './finder.js?v=7';
 import { clearance, flightMap, plan, reachable } from './navigation.js?v=3';
 import { minimap } from './minimap.js?v=4';
 import { arrange, makeSet, printPhoto } from './prints.js?v=1';
@@ -143,6 +143,8 @@ const shutter = $('shutter'),
   bindings = $('bindings');
 const liftKeys = [$('rise'), $('sink')];
 const liftPointers = new Map();
+const yawPointers = new Map();
+let railPointer = null;
 const launch = new V(0, 0.91, -22);
 const maps = minimap(canvas, launch);
 const ceiling = 17.5;
@@ -198,6 +200,9 @@ function stopInput() {
   finder.stop();
   requestedHeight = null;
   liftPointers.clear();
+  yawPointers.clear();
+  setYawOpen(false);
+  railPointer = null;
   climb = tapUntil = 0;
   liftKeys.forEach((button) => button.classList.remove('engaged'));
   steering = joystick = null;
@@ -351,20 +356,36 @@ function projectDrone() {
   pilot.x = (1 + pilot.x) * innerWidth / 2;
   pilot.y = (1 - pilot.y) * innerHeight / 2;
 }
-function onDrone(x, y) {
-  projectDrone();
-  // Match the visible rotor span as the chase camera moves. Leave room for a thumb.
-  const pixelsPerMeter = camera.projectionMatrix.elements[5] * innerHeight / (2 * camera.position.distanceTo(p));
-  const radius = rotorRadius * boom * pixelsPerMeter;
-  return abs(x - pilot.x) <= radius + 32 && abs(y - pilot.y) <= max(64, radius + 20);
-}
 function showSwipeHint() {
   if (!matchMedia('(pointer: coarse)').matches) return;
-  swipeHint.hidden = false;
-  const dismiss = () => { swipeHint.hidden = true; };
-  addEventListener('pointerdown', dismiss, { once: true, capture: true });
-  addEventListener('keydown', dismiss, { once: true, capture: true });
-  setTimeout(dismiss, 5400);
+  const steps = ['fly', 'turn', 'lift'];
+  const events = new AbortController();
+  let timer;
+  function finish() {
+    clearTimeout(timer);
+    swipeHint.hidden = true;
+    events.abort();
+  }
+  function next() {
+    if (!steps.length || paused() || finder.active) return finish();
+    swipeHint.dataset.step = steps.shift();
+    swipeHint.style.transform = '';
+    swipeHint.hidden = false;
+    timer = setTimeout(next, 3200);
+  }
+  // Let the pilot try the first gesture before demonstrating the next one.
+  const options = { capture: true, signal: events.signal };
+  addEventListener('pointerdown', (event) => {
+    if (event.target !== canvas || !steps.length) return finish();
+    clearTimeout(timer);
+    swipeHint.hidden = true;
+  }, options);
+  addEventListener('pointerup', () => {
+    clearTimeout(timer);
+    timer = setTimeout(next, 550);
+  }, options);
+  for (const event of ['keydown', 'blur', 'pointercancel']) addEventListener(event, finish, options);
+  next();
 }
 function markTarget() {
   if (!destination) return;
@@ -400,28 +421,42 @@ canvas.addEventListener('pointerleave', hideAim);
 canvas.addEventListener('contextmenu', (event) => {
   if (ready && !paused() && !finder.active) event.preventDefault();
 });
-canvas.addEventListener('pointerdown', (event) => {
+// The top and bottom strips follow the actual controls, including safe-area insets.
+// Give the side strips a thumb's width so a swipe can start inside the screen.
+function atEdge(x, y) {
+  const top = $('music').getBoundingClientRect().bottom;
+  const bottom = min($('modes').getBoundingClientRect().top, shutter.getBoundingClientRect().top);
+  const side = clamp(innerWidth * 0.09, 32, 48);
+  const left = max(side, $('album').getBoundingClientRect().left + 10);
+  const right = min(innerWidth - side, $('lift').getBoundingClientRect().right - 8);
+  return y <= top + 3 || y >= bottom - 3 || x <= left || x >= right;
+}
+const surface = document.querySelector('main');
+surface.addEventListener('pointerdown', (event) => {
   if (finder.active || !ready || paused()) return;
+  if (!$('yawChoices').hidden && !event.target.closest('#yawPad') && !yawPointers.size) setYawOpen(false);
   const right = event.pointerType === 'mouse' && (event.button === 2 || (event.button === 0 && event.ctrlKey));
   if (!right && event.button !== 0) return;
   const x = event.clientX,
     y = event.clientY;
-  // Both rotors start a flight drag. A second finger can still steer on the right.
-  const pan = event.pointerType === 'touch' ? x <= innerWidth / 2 || (!joystick && onDrone(x, y)) : !right;
-  if (pan ? joystick : steering) return;
-  cancelNavigation();
-  hideAim();
+  const edge = event.pointerType === 'touch' && atEdge(x, y);
+  const button = event.target.closest('#hud button');
+  if (event.target !== canvas && !(edge && button && !button.closest('#lift'))) return;
+  if ((right || edge) ? steering : joystick) return;
   // Retain the pressed frame even if the drone is still travelling at release.
   const control = { x, y, id: event.pointerId, drag: false };
-  if (!right && !joystick && !steering && !liftPointers.size) {
-    control.pick = sample(x, y);
-    request = control;
+  if (!button) {
+    cancelNavigation();
+    hideAim();
+    if (!right && !joystick && !steering && !liftPointers.size && !yawPointers.size && railPointer === null) {
+      control.pick = sample(x, y);
+      request = control;
+    }
+    canvas.setPointerCapture(event.pointerId);
   }
-  canvas.setPointerCapture(event.pointerId);
-  if (!pan) {
-    const span = event.pointerType === 'touch' ? innerWidth * 0.8 : min(innerWidth * 0.72, 980);
+  if (right || edge) {
     steering = control;
-    steering.gain = Math.PI / span;
+    steering.gain = Math.PI / (edge ? innerWidth * 0.8 : min(innerWidth * 0.72, 980));
     return;
   }
   joystick = control;
@@ -429,8 +464,8 @@ canvas.addEventListener('pointerdown', (event) => {
   stick.style.left = x + 'px';
   stick.style.top = y + 'px';
 });
-canvas.addEventListener('pointermove', (event) => {
-  if (!event.buttons && event.pointerType === 'mouse' && ready && !finder.active && !paused()) {
+surface.addEventListener('pointermove', (event) => {
+  if (event.target === canvas && !event.buttons && event.pointerType === 'mouse' && ready && !finder.active && !paused()) {
     if (hover && hypot(hover.x - event.clientX, hover.y - event.clientY) > 24) aim.hidden = true;
     hover = { x: event.clientX, y: event.clientY };
     place(aim, hover.x, hover.y);
@@ -438,11 +473,23 @@ canvas.addEventListener('pointermove', (event) => {
   }
   if (steering?.id === event.pointerId) {
     const dx = event.clientX - steering.x;
-    if (!steering.drag && hypot(dx, event.clientY - steering.y) < 5) return;
-    steering.drag = true;
-    canvas.classList.add('turning');
-    desiredHeading -= dx * steering.gain;
-    steering.x = event.clientX;
+    const dy = event.clientY - steering.y;
+    if (!steering.drag) {
+      const touch = event.pointerType === 'touch';
+      if (hypot(dx, dy) < (touch ? 7 : 5)) return;
+      // Take over from a button only after a real swipe. Ordinary taps still click.
+      canvas.setPointerCapture(event.pointerId);
+      cancelNavigation();
+      steering.drag = true;
+      steering.vertical = touch && abs(dy) > abs(dx);
+      steering.startHeight = p.y;
+      if (!steering.vertical) canvas.classList.add('turning');
+    }
+    if (steering.vertical) setHeight(steering.startHeight - dy * 0.055);
+    else {
+      desiredHeading -= dx * steering.gain;
+      steering.x = event.clientX;
+    }
     return;
   }
   const j = joystick;
@@ -473,41 +520,75 @@ function release(event) {
     waypoint(control);
   else request = null;
 }
-for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'])
-  canvas.addEventListener(name, release);
+for (const name of ['pointerup', 'pointercancel']) surface.addEventListener(name, release);
+canvas.addEventListener('lostpointercapture', release);
 // A second pointer can fly vertically without stealing the steering finger.
-function takeLift(direction) {
+function takeLift(direction, duration = 0.085) {
   cancelNavigation();
   transition.height = null;
   requestedHeight = null;
   tapDirection = direction;
-  tapUntil = time + 0.085;
+  tapUntil = time + duration;
 }
-liftKeys.forEach((button, i) => {
-  const direction = i ? -1 : 1;
+function holdButton(button, pointers, direction, start) {
   button.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || !ready || paused()) return;
     event.preventDefault();
     button.setPointerCapture(event.pointerId);
-    liftPointers.set(event.pointerId, direction);
-    takeLift(direction);
+    pointers.set(event.pointerId, direction);
+    start(direction, event.pointerType === 'touch' ? 0.16 : undefined);
     canvas.focus({ preventScroll: true });
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    button.addEventListener(name, (event) => liftPointers.delete(event.pointerId));
+    button.addEventListener(name, (event) => pointers.delete(event.pointerId));
   }
   button.addEventListener('click', (event) => {
-    if (!event.detail && ready && !paused()) takeLift(direction);
+    if (!event.detail && ready && !paused()) start(direction);
   });
-});
+}
+function nudgeYaw(direction) {
+  cancelNavigation();
+  desiredHeading += direction * Math.PI / 24;
+}
+function setYawOpen(open) {
+  $('yawToggle').setAttribute('aria-expanded', String(open));
+  $('yawChoices').hidden = !open;
+}
+$('yawToggle').onclick = () => setYawOpen(true);
+holdButton(liftKeys[0], liftPointers, 1, takeLift);
+holdButton(liftKeys[1], liftPointers, -1, takeLift);
+holdButton($('yawLeft'), yawPointers, 1, nudgeYaw);
+holdButton($('yawRight'), yawPointers, -1, nudgeYaw);
 const heightSlider = $('height');
-heightSlider.addEventListener('input', () => {
+function setHeight(value) {
   transition.height = null;
-  requestedHeight = Number(heightSlider.value);
+  requestedHeight = clamp(Math.round(value * 10) / 10, 0.5, ceiling);
+  heightSlider.value = requestedHeight;
   tapUntil = 0;
   cancelNavigation();
-});
+}
+heightSlider.addEventListener('input', () => setHeight(Number(heightSlider.value)));
 heightSlider.addEventListener('pointerup', () => canvas.focus({ preventScroll: true }));
+// Map touch positions directly so the top of the visible scale always means high.
+const rail = $('rail');
+function slideHeight(event) {
+  if (event.pointerId !== railPointer) return;
+  const rect = rail.getBoundingClientRect();
+  setHeight(0.5 + (ceiling - 0.5) * (rect.bottom - event.clientY) / rect.height);
+}
+rail.addEventListener('pointerdown', (event) => {
+  if (event.target === heightSlider || railPointer !== null || !ready || paused()) return;
+  event.preventDefault();
+  rail.setPointerCapture(event.pointerId);
+  railPointer = event.pointerId;
+  slideHeight(event);
+});
+rail.addEventListener('pointermove', slideHeight);
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  rail.addEventListener(name, (event) => {
+    if (event.pointerId === railPointer) railPointer = null;
+  });
+}
 const controls = [
   'ArrowUp',
   'ArrowDown',
@@ -951,7 +1032,9 @@ function fly(dt) {
   const boost = held.has('ShiftLeft') || held.has('ShiftRight');
   if (finder.active) finder.tick(held, dt);
   else {
-    const turn = Number(held.has('ArrowLeft')) - Number(held.has('ArrowRight'));
+    let turn = Number(held.has('ArrowLeft')) - Number(held.has('ArrowRight'));
+    for (const direction of yawPointers.values()) turn += direction;
+    turn = clamp(turn, -1, 1);
     desiredHeading += turn * dt * (boost ? 2.1 : 1.48);
     const delta = desiredHeading - heading;
     const step = (1 - Math.exp(-16 * dt)) * delta;
@@ -1044,7 +1127,8 @@ function updateHud() {
         : text('低空', 'Low');
   if ($('viewName').textContent !== newView) {
     $('viewName').textContent = newView;
-    switcher.title = text(newView + 'に切り替え　V', 'Switch view · ' + newView + ' · V');
+    const shortcut = matchMedia('(pointer: coarse)').matches ? '' : ' · V';
+    switcher.title = text(newView + 'に切り替え', 'Switch view · ' + newView) + shortcut;
     switcher.setAttribute('aria-label', switcher.title);
   }
   liftKeys[0].classList.toggle('engaged', climb > 0.03);
@@ -1230,7 +1314,7 @@ function draw(dt) {
     else status.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: 'ease-in' }).onfinish = dismiss;
     showSwipeHint();
   }
-  if (!swipeHint.hidden) {
+  if (!swipeHint.hidden && swipeHint.dataset.step === 'fly') {
     projectDrone();
     place(swipeHint, pilot.x, pilot.y);
   }

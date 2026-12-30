@@ -32,6 +32,19 @@ export function viewfinder(canvas, polarizer) {
     },
     describe() {
       const english = document.documentElement.lang === 'en';
+      if (matchMedia('(pointer: coarse)').matches) {
+        const fly = english
+          ? 'Drag in the center to fly, or tap a destination. Swipe sideways from an edge or tap the compass below minus to open the turn controls. Swipe vertically at an edge to change altitude.'
+          : '中央でドラッグして移動、行き先をタップして飛行。画面の端で横にスワイプ、またはマイナスの下のボタンをタップして旋回ボタンを開きます。画面の端で上下にスワイプして昇降。';
+        const aim = english
+          ? 'Drag to look around, pinch to zoom, and use the left stick to move. Tap Flight to return.'
+          : 'ドラッグで回転、ピンチでズーム、左下のスティックで移動。「飛行」で戻ります。';
+        const controls = english
+          ? ' Hold plus or minus on the right to climb or descend. Tap the shutter to take a photo.'
+          : '右の高度計のプラスかマイナスを長押しして昇降。シャッターをタップして撮影。';
+        canvas.setAttribute('aria-label', (lens.active ? aim : fly) + controls);
+        return;
+      }
       const flight = english
         ? 'Fly with WASD or drag with the left mouse button. Click water or ground to fly there. Turn with the left and right arrows or drag with the right mouse button. Up arrow or Q to rise, down arrow or E to descend. Shift to boost, R to face upstream, V to change view, C for free camera, Space to take a photo.'
         : flightLabel;

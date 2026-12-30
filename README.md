@@ -27,7 +27,7 @@ Open the album to return to the viewpoint of a favorite shot, save a JPEG, or ar
 | Frame a shot | Drag to aim, scroll to zoom, P to toggle the polarizer |
 | Take a photo | Space or the shutter button |
 
-On touchscreens, swipe up from the drone to fly forward. Drag from the drone or the left side to fly in any direction. Swipe on the right away from the drone to turn. Use the altitude scale to climb or descend. Tap a reachable spot to fly there. Tap **Free camera** to compose a shot.
+On touchscreens, drag in the center of the scene to fly. Drag farther to fly faster, or tap a reachable spot to fly there. Start a swipe just inside any edge. Swipe sideways to turn or vertically to change altitude. You can also hold **+** or **−** on the right, drag the height scale, or tap the compass below **−** to reveal the left and right turn buttons. Tap **Free camera** to frame a shot. Drag to look around, move with the left stick and pinch to zoom.
 
 ## Run locally
 
